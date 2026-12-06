@@ -127,21 +127,47 @@ function candidates(drinks, answer) {
 }
 
 // 1위 후보들: 최고 점수와 nearTie 이내인 칵테일 전부
-function topGroup(drinks, answer, w = WEIGHTS) {
+// opts.strictBase (기본 true): 좋아하는 술을 골랐으면(잘 모르겠어요 제외) 첫 카드는 그 술 칵테일 중에서만 고름
+// opts.exclude: 이미 보여 준 칵테일 id 목록 (다른 추천 받기에서 같은 게 또 안 나오게)
+// opts.margin: 1위와 이 점수 이내를 '비슷함'으로 봄 (기본 nearTie. 다른 추천은 0 → 다음으로 잘 맞는 것)
+function topGroup(drinks, answer, w = WEIGHTS, opts = {}) {
+  const strict = opts.strictBase !== false;
+  const exclude = new Set(opts.exclude || []);
   const scored = candidates(drinks, answer).map((d) => ({ drink: d, score: score(d, answer, w) }));
-  const best = Math.max(...scored.map((x) => x.score));
-  const margin = answer.strength === 0 ? w.nearTieMocktail : w.nearTie;
-  return { scored, best, top: scored.filter((x) => x.score >= best - margin) };
+  const margin = opts.margin !== undefined ? opts.margin : answer.strength === 0 ? w.nearTieMocktail : w.nearTie;
+  const fresh = (list) => list.filter((x) => !exclude.has(x.drink.id));
+
+  let pool = scored;
+  let byBase = false;
+  if (strict && answer.strength > 0 && answer.base && answer.base !== 'any') {
+    const same = fresh(scored.filter((x) => x.drink.base === answer.base));
+    if (same.length) { pool = same; byBase = true; }
+  }
+  pool = fresh(pool);
+  if (!pool.length) pool = fresh(scored); // 그 술은 다 봤으면 다른 술에서
+  if (!pool.length) pool = scored;        // 전부 다 봤으면 처음부터
+
+  const best = Math.max(...pool.map((x) => x.score));
+  const overall = Math.max(...(fresh(scored).length ? fresh(scored) : scored).map((x) => x.score));
+  return {
+    scored, best,
+    top: pool.filter((x) => x.score >= best - margin),
+    forced: byBase && best < overall - (answer.strength === 0 ? w.nearTieMocktail : w.nearTie), // 고른 술 안에 잘 맞는 게 없어서 "그 술 중 가장 가까운 것"을 고른 경우
+  };
 }
 
-// 결과 3개: 1위는 비슷한 후보 중 무작위, 나머지 2개는 점수 순(동점은 무작위)
-function recommend(drinks, answer, w = WEIGHTS, rand = Math.random) {
-  const { scored, top } = topGroup(drinks, answer, w);
-  const first = top[Math.floor(rand() * top.length)];
+// 결과 3개: 1위는 비슷한 후보 중 무작위, 나머지 2개는 점수 순(동점은 무작위, 이미 본 것은 뒤로)
+// 처음 추천: recommend(drinks, answer)               → 첫 카드는 고른 술
+// 다른 추천: recommend(drinks, answer, W, rand, { strictBase: false, exclude: 본 것들, margin: 0 })
+//            → 술 종류에 묶이지 않고, 아직 안 본 것 중 다음으로 잘 맞는 것 (= 방금 '이것도 좋아요' 첫 번째)
+function recommend(drinks, answer, w = WEIGHTS, rand = Math.random, opts = {}) {
+  const { scored, top, forced } = topGroup(drinks, answer, w, opts);
+  const exclude = new Set(opts.exclude || []);
+  const first = { ...top[Math.floor(rand() * top.length)], forced };
   const rest = scored
-    .filter((x) => x !== first)
-    .map((x) => ({ ...x, tie: rand() }))
-    .sort((a, b) => b.score - a.score || a.tie - b.tie)
+    .filter((x) => x.drink.id !== first.drink.id)
+    .map((x) => ({ ...x, seen: exclude.has(x.drink.id) ? 1 : 0, tie: rand() }))
+    .sort((a, b) => a.seen - b.seen || b.score - a.score || a.tie - b.tie)
     .slice(0, 2);
   return [first, ...rest];
 }
@@ -604,6 +630,7 @@ let answers = {};
 let step = 0;
 let picks = [];
 let mainIdx = 0;
+let seen = []; // 이번 답변으로 첫 카드에 보여 준 칵테일 (다른 추천 받기에서 다시 안 나오게)
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const visible = () => QUESTIONS.filter((q) => !(q.skip && q.skip(answers)));
@@ -646,7 +673,9 @@ const LABEL = {
   style: { long: '시원하게 쭉', short: '천천히 음미' },
   base: { gin: '진', vodka: '보드카', rum: '럼', tequila: '테킬라', whisky: '위스키·브랜디', other: '와인·리큐르' },
 };
-function reason(d) {
+function reason(d, forced) {
+  // 고른 술 안에 딱 맞는 게 없어서 그 술 중 가장 가까운 걸 골랐을 때
+  if (forced && answers.base && LABEL.base[answers.base]) return '‘' + LABEL.base[answers.base] + '’ 칵테일 중에서 골라 주신 답과 가장 가까운 한 잔이에요';
   const hit = [];
   if (answers.taste && d.taste.includes(answers.taste)) hit.push(LABEL.taste[answers.taste]);
   if (answers.aroma && d.aroma === answers.aroma) hit.push(LABEL.aroma[answers.aroma]);
@@ -778,7 +807,8 @@ function compareBox(me) {
 }
 
 function showResult(fresh) {
-  if (fresh) { picks = recommend(DRINKS, answers); mainIdx = 0; }
+  // 처음 추천: 첫 카드는 좋아하는 술로 고른 칵테일 중에서
+  if (fresh) { picks = recommend(DRINKS, answers); mainIdx = 0; seen = [picks[0].drink.id]; }
   const main = picks[mainIdx].drink;
   const r = RECIPES[main.id] || {};
   const others = picks.map((p, i) => [p, i]).filter(([, i]) => i !== mainIdx);
@@ -787,7 +817,7 @@ function showResult(fresh) {
   const sbtn = (ch, cls, label) => '<button class="sbtn" data-ch="' + ch + '"><i class="' + cls + '">' + ICON[ch] + '</i>' + label + '</button>';
   app.innerHTML = '<section class="screen result">' +
     '<h2>' + (multi ? esc(category.name) : '오늘의 한 잔') + '</h2>' +
-    '<p class="why">' + esc(reason(main)) + '</p>' +
+    '<p class="why">' + esc(reason(main, mainIdx === 0 && picks[0].forced)) + '</p>' +
     '<div class="reveal">' + CocktailCard.renderCard(main, r, VISUALS[main.id]) + '</div>' +
     (r.recipe ? '<details class="recipe"><summary>들어가는 재료 보기</summary><ul>' + r.recipe.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
       '<p class="meta">' + esc(r.glass) + ' · ' + esc(r.method) + '</p></details>' : '') +
@@ -809,9 +839,11 @@ function showResult(fresh) {
   app.querySelectorAll('.sbtn').forEach((b) => b.onclick = () => doShare(b.dataset.ch, main));
   app.querySelectorAll('.alt').forEach((b) => b.onclick = () => { mainIdx = +b.dataset.i; showResult(false); });
   document.getElementById('reroll').onclick = () => {
-    const before = main.id;
-    for (let t = 0; t < 6; t++) { picks = recommend(DRINKS, answers); if (picks[0].drink.id !== before) break; }
-    mainIdx = 0; track('reroll', { drink: picks[0].drink.id }); showResult(false);
+    // 다른 추천: 술 종류에 묶이지 않고, 아직 안 본 것 중 다음으로 잘 맞는 것
+    if (!seen.includes(main.id)) seen.push(main.id);
+    picks = recommend(DRINKS, answers, undefined, undefined, { strictBase: false, exclude: seen, margin: 0 });
+    seen.push(picks[0].drink.id);
+    mainIdx = 0; track('reroll', { drink: picks[0].drink.id, n: seen.length }); showResult(false);
   };
   document.getElementById('again').onclick = begin;
 }
