@@ -10,7 +10,7 @@
 <meta property="og:title" content="오늘의 칵테일 · 30초 칵테일 추천">
 <meta property="og:description" content="질문 몇 개로 지금 딱 맞는 칵테일을 찾아 드려요. 30초면 끝나요.">
 <meta property="og:url" content="https://todays-cocktail.github.io/">
-<meta property="og:image" content="https://todays-cocktail.github.io/og-default.png">
+<meta property="og:image" content="https://todays-cocktail.github.io/og-default.png?v=20261206">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -610,13 +610,20 @@ if (typeof module !== 'undefined') module.exports = { WEIGHTS, score, candidates
   async function ogDefault(samples, opts) {
     opts = opts || {};
     const [c, ctx] = canvas(1200, 630);
+    const GOLD = '#A8843F'; // 시작 화면·QR 카드와 같은 금색
     const imgs = await Promise.all(samples.map(([id, v]) => drinkImage(id, v, 220, 260)));
-    imgs.forEach((img, i) => ctx.drawImage(img, 290 + i * 210, 40, 200, 236));
+    imgs.forEach((img, i) => ctx.drawImage(img, 325 + i * 190, 22, 170, 200));
     ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    font(ctx, 84, 800); ctx.fillStyle = COLORS.ink; ctx.fillText(opts.appName || '오늘의 칵테일', 600, 380);
-    font(ctx, 38, 500); ctx.fillStyle = COLORS.sub; ctx.fillText(opts.sub || '질문 몇 개로 지금 딱 맞는 칵테일을 찾아 드려요', 600, 450);
-    ctx.fillStyle = COLORS.ink; roundRect(ctx, 400, 500, 400, 80, 20); ctx.fill();
-    font(ctx, 34, 800); ctx.fillStyle = '#FFFFFF'; ctx.textBaseline = 'middle'; ctx.fillText('30초 칵테일 추천', 600, 541);
+    // TODAY'S COCKTAIL + 선 ─ ◆ ─ 선
+    ctx.font = '400 26px Georgia,"Times New Roman",serif'; ctx.fillStyle = GOLD;
+    if ('letterSpacing' in ctx) { ctx.letterSpacing = '9px'; ctx.fillText("TODAY'S COCKTAIL", 604, 262); ctx.letterSpacing = '0px'; }
+    else ctx.fillText("T O D A Y ' S   C O C K T A I L", 600, 262);
+    ctx.fillRect(470, 289, 112, 2); ctx.fillRect(618, 289, 112, 2);
+    ctx.save(); ctx.translate(600, 290); ctx.rotate(Math.PI / 4); ctx.fillRect(-7, -7, 14, 14); ctx.restore();
+    font(ctx, 80, 800); ctx.fillStyle = COLORS.ink; ctx.fillText(opts.appName || '오늘의 칵테일', 600, 384);
+    font(ctx, 36, 500); ctx.fillStyle = COLORS.sub; ctx.fillText(opts.sub || '질문 몇 개로 지금 딱 맞는 칵테일을 찾아 드려요', 600, 446);
+    ctx.fillStyle = COLORS.ink; roundRect(ctx, 410, 486, 380, 76, 20); ctx.fill();
+    font(ctx, 32, 800); ctx.fillStyle = '#FFFFFF'; ctx.textBaseline = 'middle'; ctx.fillText('30초 칵테일 추천', 600, 525);
     return c;
   }
 
