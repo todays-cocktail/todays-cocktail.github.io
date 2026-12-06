@@ -32,6 +32,10 @@ a{color:inherit}
 .hero p{margin:0;color:var(--sub);line-height:1.6}
 .hero .glasses{display:flex;justify-content:center;gap:4px;color:var(--glass)}
 .hero .glasses svg{width:72px;height:84px}
+.hero .brand-en{margin:6px 0 0;font-family:Georgia,"Times New Roman",serif;font-size:13px;letter-spacing:5px;text-indent:5px;color:#A8843F}
+.orn{display:flex;align-items:center;justify-content:center;gap:10px;margin:-6px 0 -2px}
+.orn i{width:64px;height:1.5px;background:#A8843F}
+.orn b{width:9px;height:9px;background:#A8843F;transform:rotate(45deg)}
 .hero .cat{display:inline-block;align-self:center;font-size:15px;font-weight:700;padding:6px 14px;border-radius:99px;background:var(--accent-soft);color:var(--ink)}
 .tabs{display:flex;gap:6px;justify-content:center;margin-bottom:8px}
 .tab{border:1.5px solid var(--line);background:transparent;border-radius:99px;padding:8px 14px;font-size:14px;font-weight:600;color:var(--sub)}
@@ -775,6 +779,7 @@ function startScreen() {
     '<button class="tab' + (c.id === category.id ? ' on' : '') + '" data-id="' + c.id + '">' + esc(c.name.replace('오늘의 ', '')) + '</button>').join('') + '</nav>' : '';
   app.innerHTML = '<section class="screen">' + tabs + '<div class="hero">' +
     '<div class="glasses">' + sample + '</div>' +
+    '<p class="brand-en">TODAY&#39;S COCKTAIL</p><div class="orn" aria-hidden="true"><i></i><b></b><i></i></div>' +
     '<h1>' + esc(TITLE) + '</h1>' +
     (multi ? '<span class="cat">' + esc(category.name) + '</span>' : '') +
     '<p>질문 몇 개에 답하면<br>지금 딱 맞는 칵테일을 찾아 드려요</p></div>' +
