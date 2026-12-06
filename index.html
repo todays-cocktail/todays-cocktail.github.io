@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#F6F3EC">
 <title>오늘의 칵테일</title>
 <meta name="description" content="질문 몇 개로 지금 딱 맞는 칵테일을 찾아 드려요. 30초면 끝나요.">
 <meta property="og:type" content="website">
@@ -14,8 +16,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <style>
 :root{--page:#F6F3EC;--card-bg:#FFFFFF;--ink:#2C2C2A;--sub:#5F5E5A;--line:#E2DFD6;--stage:#F1EFE8;--glass:#888780;--tip-bg:#F6F3EC;--accent:#BA7517;--accent-soft:#FAEEDA;--btn:#2C2C2A;--btn-ink:#FFFFFF}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--page:#1A1A19;--card-bg:#262624;--ink:#F1EFE8;--sub:#B4B2A9;--line:#444441;--stage:#2F2F2D;--glass:#B4B2A9;--tip-bg:#30302E;--accent:#EF9F27;--accent-soft:#412402;--btn:#F1EFE8;--btn-ink:#1A1A19}}
-:root[data-theme="dark"]{--page:#1A1A19;--card-bg:#262624;--ink:#F1EFE8;--sub:#B4B2A9;--line:#444441;--stage:#2F2F2D;--glass:#B4B2A9;--tip-bg:#30302E;--accent:#EF9F27;--accent-soft:#412402;--btn:#F1EFE8;--btn-ink:#1A1A19}
+/* 항상 밝은 화면 (2026-12-06 결정): 휴대폰이 다크 모드여도, 브라우저가 자동으로 어둡게 바꾸지 않게 */
+:root{color-scheme:only light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--page);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
 #app{max-width:440px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:20px 16px 32px;display:flex;flex-direction:column}
